@@ -1,18 +1,24 @@
-from fastapi import FastAPI, HTTPException, Depends, Request
-import time
-import json
 import asyncio
+import json
+import logging
+import time
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from sse_starlette.sse import EventSourceResponse
 
-from src.domain.services import AuditService
-from src.domain.models import Event, RootView, ProofView
-from src.domain.errors import DomainError, ValidationError, NotFoundError, ConflictError
 from src.bootstrap import get_audit_service, get_broadcaster
 from src.core.broadcaster import EventBroadcaster
-
-from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
-from fastapi.responses import Response
-import logging
+from src.domain.errors import (
+    AuditReadUnavailable,
+    ConflictError,
+    DomainError,
+    NotFoundError,
+    ValidationError,
+)
+from src.domain.models import Event, ProofView, RootView
+from src.domain.services import AuditService
 
 logger = logging.getLogger("audit-service")
 
@@ -98,6 +104,7 @@ async def list_events(
 
     Errors:
         400: Invalid cursor format (TALOS_INVALID_CURSOR)
+        503: Audit read unavailable (TALOS_AUDIT_UNAVAILABLE)
     """
     try:
         page = service.list_events(limit=limit, before=before)
@@ -118,6 +125,8 @@ async def list_events(
         raise HTTPException(
             status_code=400, detail={"code": "TALOS_INVALID_CURSOR", "message": str(e)}
         )
+    except AuditReadUnavailable as e:
+        raise HTTPException(status_code=503, detail={"code": "TALOS_AUDIT_UNAVAILABLE"}) from e
 
 
 @app.get("/api/events/stats")
