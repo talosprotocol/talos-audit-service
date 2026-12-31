@@ -24,5 +24,3 @@ class ConflictError(DomainError):
 
 class AuditReadUnavailable(DomainError):
     """Raised when audit read is unavailable."""
-
-    pass
