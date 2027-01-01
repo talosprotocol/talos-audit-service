@@ -1,7 +1,9 @@
-import pytest
 from unittest.mock import MagicMock
-from src.domain.merkle import MerkleTree
+
+import pytest
+
 from src.domain.hardening import AuditHardeningSink, HardeningError
+from src.domain.merkle import MerkleTree
 from src.domain.models import Event
 
 

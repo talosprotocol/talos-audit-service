@@ -25,7 +25,34 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    
+      with:
+        persist-credentials: false
+
+    - name: Check out contracts
+      uses: actions/checkout@v4
+      with:
+        repository: talosprotocol/talos-contracts
+        ref: c5f90430da9e2356a1a3d0c78031ff0e885d1cbd
+        path: .ci/contracts
+        persist-credentials: false
+
+    - name: Check out Python SDK
+      uses: actions/checkout@v4
+      with:
+        repository: talosprotocol/talos-sdk-py
+        ref: efbb270f24f1ece443213c567f26ddb979b1411e
+        path: .ci/sdk
+        persist-credentials: false
+
+    - name: Check out configuration library
+      uses: actions/checkout@v4
+      with:
+        repository: talosprotocol/talos
+        ref: 3cd94feb7999007c0b87188f299bc010f3dc1914
+        path: .ci/root
+        sparse-checkout: libs/talos-config
+        persist-credentials: false
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
@@ -35,9 +62,10 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
+        pip install .ci/contracts/python .ci/sdk .ci/root/libs/talos-config
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
-        pip install -e .
+        pip install -e ".[dev]"
         
     - name: Lint (ruff)
       run: |
