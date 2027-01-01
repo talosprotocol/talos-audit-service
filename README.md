@@ -55,7 +55,7 @@ pip install -r requirements-dev.txt
 pip install -e .
 
 # Run the app
-uvicorn src.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn src.adapters.http.main:app --reload --host 127.0.0.1 --port 8000
 
 # Run tests & linting
 pytest
@@ -65,9 +65,26 @@ ruff format .
 
 ### With Docker
 
+**Port migration.** The standalone image now listens on 8001 by default.
+If your deployment expects 8002, set `PORT=8002` as in the root Compose
+configuration. The listener and the image health probe both use this setting.
+Changing only the published host port leaves the internal listener unchanged.
+
+Build from the Talos parent checkout with the SDK, contracts, config library
+and audit service populated. Choose one of the two run commands.
+
 ```bash
-docker build -t talos-audit-service .
-docker run -p 8000:8000 talos-audit-service
+docker build -f services/audit/Dockerfile -t talos-audit-service .
+docker run --rm -p 127.0.0.1:8001:8001 talos-audit-service
+# Alternatively, retain the previous port
+docker run --rm -e PORT=8002 -p 127.0.0.1:8002:8002 talos-audit-service
+```
+
+Check `/health` on the published port. To test both modes without publishing
+ports, run the following from the audit service directory after building.
+
+```bash
+TALOS_AUDIT_TEST_IMAGE=talos-audit-service python -m pytest -q tests/test_image_ports.py
 ```
 
 ## Operational Interface
