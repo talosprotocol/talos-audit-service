@@ -1,8 +1,9 @@
 import logging
 import os
+from typing import Any, Protocol
+
 import psycopg2  # type: ignore
-from psycopg2.extras import RealDictCursor, Json  # type: ignore
-from typing import List, Optional, Protocol, Any
+from psycopg2.extras import Json, RealDictCursor  # type: ignore
 
 
 # We define the Protocols here to ensure runtime compatibility
@@ -14,14 +15,14 @@ class AuditEvent(Protocol):
 
 
 class EventPage:
-    def __init__(self, events: List[Any], next_cursor: Optional[str], has_more: bool = False):
+    def __init__(self, events: list[Any], next_cursor: str | None, has_more: bool = False):
         self.events = events
         self.next_cursor = next_cursor
         self.has_more = has_more
 
 
 class PostgresAuditStore:
-    def __init__(self, dsn: Optional[str] = None):
+    def __init__(self, dsn: str | None = None):
         # Default to localhost for dev convenience as per docker-compose
         # WARNING: Use env vars in production!
         self.dsn = dsn or os.getenv("TALOS_DATABASE_URL")
@@ -44,8 +45,8 @@ class PostgresAuditStore:
         try:
             self.conn = psycopg2.connect(self.dsn)
             self.conn.autocommit = True
-        except Exception as e:
-            logger.error(f"Failed to connect to Postgres: {e}")
+        except Exception:
+            logger.exception("Failed to connect to Postgres")
             # We don't raise here to allow app startup even if DB is transiently down,
             # but methods will fail. Robustness usually implies retry.
             self.conn = None
@@ -64,7 +65,7 @@ class PostgresAuditStore:
 
             dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             return int(dt.timestamp())
-        except Exception:
+        except (AttributeError, TypeError, ValueError, OverflowError, OSError):
             return 0
 
     def _derive_cursor(self, ts: str, event_id: str) -> str:
@@ -92,16 +93,14 @@ class PostgresAuditStore:
                     ON CONFLICT (event_id) DO NOTHING
                     """,
                     (
-                        getattr(event, "event_id"),
+                        event.event_id,
                         getattr(event, "schema_version", "1"),
                         int(
                             getattr(event, "timestamp", None)
                             or self._parse_ts(getattr(event, "ts", "0"))
                         ),
                         getattr(event, "cursor", "")
-                        or self._derive_cursor(
-                            getattr(event, "ts", "0"), getattr(event, "event_id")
-                        ),
+                        or self._derive_cursor(getattr(event, "ts", "0"), event.event_id),
                         getattr(event, "event_type", None)
                         or (
                             event.meta.get("event_type")
@@ -153,13 +152,11 @@ class PostgresAuditStore:
                         ),
                     ),
                 )
-        except Exception as e:
-            logger.error(f"Failed to insert event: {e}")
+        except Exception:
+            logger.exception("Failed to insert event")
             raise
 
-    def list(
-        self, before: Optional[str] = None, limit: int = 100, filters: Any = None
-    ) -> EventPage:
+    def list(self, before: str | None = None, limit: int = 100, filters: Any = None) -> EventPage:
         """
         List events with optional filtering.
         """
@@ -167,7 +164,7 @@ class PostgresAuditStore:
             with self._get_cursor() as cur:
                 query = "SELECT * FROM events"
                 where_clauses = []
-                params: List[Any] = []
+                params: list[Any] = []
 
                 if before:
                     where_clauses.append("cursor < %s")
@@ -200,8 +197,8 @@ class PostgresAuditStore:
                 has_more = len(events) >= limit
                 return EventPage(events=events, next_cursor=next_cursor, has_more=has_more)
 
-        except Exception as e:
-            logger.error(f"Failed to list events: {e}")
+        except Exception:
+            logger.exception("Failed to list events")
             return EventPage(events=[], next_cursor=None, has_more=False)
 
     def stats(self, start_ts: float, end_ts: float) -> dict:
@@ -276,8 +273,8 @@ class PostgresAuditStore:
                     "cost_usd": float(cost),
                     "latency_avg_ms": float(latency),
                 }
-        except Exception as e:
-            logger.error(f"Failed to compute stats: {e}")
+        except Exception:
+            logger.exception("Failed to compute stats")
             return {
                 "requests_24h": 0,
                 "auth_success_rate": 0,

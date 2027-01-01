@@ -1,12 +1,14 @@
 import unittest
 from unittest.mock import MagicMock
-from src.domain.services import AuditService
-from src.domain.merkle import MerkleTree
-from src.domain.models import Event
-from src.domain.errors import NotFoundError, ConflictError
-from src.ports.common import IClockPort, IIdPort
+
 from talos_sdk.ports.audit_store import IAuditStorePort
 from talos_sdk.ports.hash import IHashPort
+
+from src.domain.errors import ConflictError, NotFoundError
+from src.domain.merkle import MerkleTree
+from src.domain.models import Event
+from src.domain.services import AuditService
+from src.ports.common import IClockPort, IIdPort
 
 
 class TestAuditService(unittest.IsolatedAsyncioTestCase):
@@ -15,7 +17,7 @@ class TestAuditService(unittest.IsolatedAsyncioTestCase):
         self.mock_store.list.return_value = MagicMock(events=[])
 
         self.mock_hash = MagicMock(spec=IHashPort)
-        self.mock_hash.sha256.side_effect = lambda x: f"hash({x.decode('utf-8')})".encode("utf-8")
+        self.mock_hash.sha256.side_effect = lambda x: f"hash({x.decode('utf-8')})".encode()
 
         self.merkle_tree = MerkleTree(self.mock_hash)
 

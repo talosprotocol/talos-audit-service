@@ -7,9 +7,10 @@ Verifies that:
 3. Audit store operations work correctly
 """
 
-import pytest
-import sys
 import os
+import sys
+
+import pytest
 
 # Add parent to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,8 +43,9 @@ class TestBootstrap:
 
     def test_audit_store_registered(self):
         """IAuditStorePort is registered."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.audit_store import IAuditStorePort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         audit_store = container.resolve(IAuditStorePort)
@@ -51,8 +53,9 @@ class TestBootstrap:
 
     def test_hash_port_registered(self):
         """IHashPort is registered."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.hash import IHashPort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         hash_port = container.resolve(IHashPort)
@@ -64,8 +67,9 @@ class TestAuditStore:
 
     def test_append_event(self):
         """Can append an event to the store."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.audit_store import IAuditStorePort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         store = container.resolve(IAuditStorePort)
@@ -80,8 +84,9 @@ class TestAuditStore:
 
     def test_list_events(self):
         """Can list events from the store."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.audit_store import IAuditStorePort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         store = container.resolve(IAuditStorePort)
@@ -92,8 +97,9 @@ class TestAuditStore:
 
     def test_list_with_cursor(self):
         """List supports cursor for pagination."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.audit_store import IAuditStorePort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         store = container.resolve(IAuditStorePort)
@@ -112,8 +118,9 @@ class TestHashPort:
 
     def test_canonical_hash_deterministic(self):
         """Hash is deterministic for same input."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.hash import IHashPort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         hash_port = container.resolve(IHashPort)
@@ -126,8 +133,9 @@ class TestHashPort:
 
     def test_canonical_hash_key_order_invariant(self):
         """Hash ignores key ordering."""
-        from src.bootstrap import get_app_container
         from talos_sdk.ports.hash import IHashPort
+
+        from src.bootstrap import get_app_container
 
         container = get_app_container()
         hash_port = container.resolve(IHashPort)

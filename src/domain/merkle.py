@@ -1,6 +1,8 @@
-from typing import List, Dict, Any
+from typing import Any
+
 from talos_sdk.ports.hash import IHashPort
-from src.domain.models import Event, RootView, ProofView, ProofStep
+
+from src.domain.models import Event, ProofStep, ProofView, RootView
 
 
 class MerkleTree:
@@ -11,9 +13,9 @@ class MerkleTree:
 
     def __init__(self, hash_port: IHashPort):
         self._hash_port = hash_port
-        self._leaves: List[bytes] = []
-        self._tree: List[List[bytes]] = []
-        self._event_id_to_index: Dict[str, int] = {}
+        self._leaves: list[bytes] = []
+        self._tree: list[list[bytes]] = []
+        self._event_id_to_index: dict[str, int] = {}
 
     def add_leaf(self, event: Event) -> int:
         """Add an event to the tree and return its index."""
@@ -26,7 +28,7 @@ class MerkleTree:
         self._rebuild()
         return index
 
-    def initialize_from_events(self, events: List[Any]):
+    def initialize_from_events(self, events: list[Any]):
         """Efficiently initialize tree from a list of historical events."""
         self._leaves = []
         self._event_id_to_index = {}
@@ -40,7 +42,7 @@ class MerkleTree:
                 hydrate = DomainEvent(
                     schema_id=getattr(event, "schema_id", "talos.audit_event"),
                     schema_version=getattr(event, "schema_version", "v1"),
-                    event_id=getattr(event, "event_id"),
+                    event_id=event.event_id,
                     ts=getattr(event, "ts", "0"),
                     request_id=getattr(event, "request_id", "0"),
                     surface_id=getattr(event, "surface_id", "n/a"),
@@ -57,7 +59,7 @@ class MerkleTree:
 
             leaf_hash = self._hash_port.sha256(data_bytes)
             self._leaves.append(leaf_hash)
-            self._event_id_to_index[getattr(event, "event_id")] = i
+            self._event_id_to_index[event.event_id] = i
 
         self._rebuild()
 

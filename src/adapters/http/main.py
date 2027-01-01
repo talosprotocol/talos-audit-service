@@ -1,20 +1,22 @@
-from fastapi import FastAPI, HTTPException, Depends, Request
-import time
-import json
 import asyncio
+import json
+import logging
+import time
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from sse_starlette.sse import EventSourceResponse
 
-from src.domain.services import AuditService
-from src.domain.models import Event, RootView, ProofView
-from src.domain.errors import DomainError, ValidationError, NotFoundError, ConflictError
 from src.bootstrap import get_audit_service, get_broadcaster
 from src.core.broadcaster import EventBroadcaster
-
-from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
-from fastapi.responses import Response
-import logging
+from src.domain.errors import ConflictError, DomainError, NotFoundError, ValidationError
+from src.domain.models import Event, ProofView, RootView
+from src.domain.services import AuditService
 
 logger = logging.getLogger("audit-service")
+_audit_dependency = Depends(get_audit_service)
+_broadcaster_dependency = Depends(get_broadcaster)
 
 # Prometheus metrics
 AUDIT_INGEST_REQUESTS = Counter(
@@ -54,7 +56,7 @@ def version():
 
 @app.post("/events")
 @app.post("/api/events/ingest")
-async def create_event(event: Event, service: AuditService = Depends(get_audit_service)):
+async def create_event(event: Event, service: AuditService = _audit_dependency):
     AUDIT_INGEST_REQUESTS.inc()
     try:
         result = await service.ingest_event(event)
@@ -69,15 +71,15 @@ async def create_event(event: Event, service: AuditService = Depends(get_audit_s
     except DomainError as e:
         AUDIT_PERSIST_FAILURE.inc()
         raise HTTPException(status_code=500, detail=str(e))
-    except Exception as e:
+    except Exception:
         AUDIT_PERSIST_FAILURE.inc()
-        logger.error(f"Unexpected error during event ingestion: {e}")
+        logger.exception("Unexpected error during event ingestion")
         raise HTTPException(status_code=500, detail="Internal ingestion error")
 
 
 @app.get("/api/events")
 async def list_events(
-    limit: int = 50, before: str | None = None, service: AuditService = Depends(get_audit_service)
+    limit: int = 50, before: str | None = None, service: AuditService = _audit_dependency
 ):
     """
     Paginated JSON list of audit events.
@@ -121,7 +123,7 @@ async def list_events(
 
 
 @app.get("/api/events/stats")
-async def get_event_stats(service: AuditService = Depends(get_audit_service)):
+async def get_event_stats(service: AuditService = _audit_dependency):
     """Get aggregate audit statistics."""
     # Simple mock implementation for testing
     return {
@@ -132,7 +134,7 @@ async def get_event_stats(service: AuditService = Depends(get_audit_service)):
 
 
 @app.get("/events")
-async def stream_events(request: Request, broadcaster: EventBroadcaster = Depends(get_broadcaster)):
+async def stream_events(request: Request, broadcaster: EventBroadcaster = _broadcaster_dependency):
     """
     Stream audit events via SSE (Server-Sent Events).
 
@@ -169,7 +171,7 @@ async def stream_events(request: Request, broadcaster: EventBroadcaster = Depend
             pass
         except Exception as e:
             # Internal error - emit error event then close
-            logger.error(f"SSE internal error: {e}")
+            logger.exception("SSE internal error")
             yield {
                 "event": "error",
                 "data": json.dumps({"code": "TALOS_SSE_INTERNAL", "message": str(e)}),
@@ -179,12 +181,12 @@ async def stream_events(request: Request, broadcaster: EventBroadcaster = Depend
 
 
 @app.get("/root", response_model=RootView)
-def get_root(service: AuditService = Depends(get_audit_service)):
+def get_root(service: AuditService = _audit_dependency):
     return service.get_root()
 
 
 @app.get("/proof/{event_id}", response_model=ProofView)
-def get_proof(event_id: str, service: AuditService = Depends(get_audit_service)):
+def get_proof(event_id: str, service: AuditService = _audit_dependency):
     try:
         return service.get_proof(event_id)
     except NotFoundError as e:

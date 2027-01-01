@@ -1,16 +1,18 @@
 import unittest
 from unittest.mock import MagicMock
+
+from talos_sdk.ports.audit_store import IAuditStorePort
+from talos_sdk.ports.hash import IHashPort
+
 from src.domain.merkle import MerkleTree
 from src.domain.models import Event
-from talos_sdk.ports.hash import IHashPort
-from talos_sdk.ports.audit_store import IAuditStorePort
 
 
 class TestMerkleTree(unittest.TestCase):
     def setUp(self):
         self.mock_hash = MagicMock(spec=IHashPort)
         # Mock sha256 to return b"hash(" + data + b")" for predictability
-        self.mock_hash.sha256.side_effect = lambda x: f"hash({x.decode('utf-8')})".encode("utf-8")
+        self.mock_hash.sha256.side_effect = lambda x: f"hash({x.decode('utf-8')})".encode()
 
         self.mock_store = MagicMock(spec=IAuditStorePort)
         # Mock list to return empty first

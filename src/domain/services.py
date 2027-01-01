@@ -1,14 +1,17 @@
 import hashlib
 import logging
 import os
-from typing import Any, Protocol, List
+from typing import Any, ClassVar, Protocol
 
-from src.domain.models import Event, RootView, ProofView, Anchor
-from src.domain.merkle import MerkleTree
-from src.domain.errors import ValidationError, NotFoundError, ConflictError
-from src.ports.common import IClockPort, IIdPort
+from talos_contracts import CursorBad, canonical_json_bytes, decode_cursor
 from talos_sdk.ports.audit_store import IAuditStorePort  # type: ignore
-from talos_contracts import decode_cursor, CursorBad, canonical_json_bytes
+
+from src.domain.errors import ConflictError, NotFoundError, ValidationError
+from src.domain.merkle import MerkleTree
+from src.domain.models import Anchor, Event, ProofView, RootView
+from src.ports.common import IClockPort, IIdPort
+
+logger = logging.getLogger("audit-domain")
 
 
 class IAnchoringPort(Protocol):
@@ -23,7 +26,7 @@ class AuditService:
     Orchestrates Ports and Domain Entities/Logic.
     """
 
-    VALID_ENTRY_TYPES = {
+    VALID_ENTRY_TYPES: ClassVar[set[str]] = {
         "MESSAGE",
         "SESSION",
         "CAP_GRANT",
@@ -50,9 +53,7 @@ class AuditService:
 
     def _initialize_tree(self):
         """Rebuild tree from store on startup."""
-        import logging
 
-        logger = logging.getLogger("audit-domain")
         logger.info("🌳 Starting Merkle Tree initialization from store...")
         page = self._store.list(limit=10000)
         logger.info(f"📚 Loaded {len(page.events)} events for tree initialization")
@@ -82,7 +83,7 @@ class AuditService:
             # For DEV/Test environment, we might want to log the mismatch instead of failing
             # But the spec says "Locked Rule: Reject on integrity failure"
             if os.getenv("TALOS_SKIP_INTEGRITY_CHECK") == "true":
-                logging.warning(
+                logger.warning(
                     f"Integrity Mismatch for {event.event_id} (Skipping as requested). "
                     f"Expected {event.event_hash}, calculated {calculated_hash}"
                 )
@@ -141,7 +142,7 @@ class AuditService:
             try:
                 decode_cursor(before)
             except CursorBad as e:
-                raise ValidationError(f"Invalid cursor: {str(e)}")
+                raise ValidationError(f"Invalid cursor: {e!s}")
 
         # Fetch from store
         return self._store.list(limit=limit, before=before)
@@ -164,7 +165,7 @@ class AnchoringService:
         self._anchor_port = anchor_port
         self._clock = clock
         self._id_gen = id_gen
-        self._anchors: List[Anchor] = []
+        self._anchors: list[Anchor] = []
 
     async def anchor_current_root(self, chain: str) -> Anchor:
         """
@@ -187,7 +188,7 @@ class AnchoringService:
         self._anchors.append(anchor)
         return anchor
 
-    def list_anchors(self) -> List[Anchor]:
+    def list_anchors(self) -> list[Anchor]:
         return self._anchors
 
     def get_anchor(self, anchor_id: str) -> Anchor:

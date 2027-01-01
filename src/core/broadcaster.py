@@ -1,6 +1,7 @@
 import asyncio
 import logging
-from typing import AsyncGenerator, List
+from collections.abc import AsyncGenerator
+
 from src.domain.models import Event
 
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ class EventBroadcaster:
     """
 
     def __init__(self, max_queue_size: int = 100):
-        self._subscribers: List[asyncio.Queue] = []
+        self._subscribers: list[asyncio.Queue] = []
         self._lock = asyncio.Lock()  # Concurrency safety
         self._max_queue_size = max_queue_size
 
