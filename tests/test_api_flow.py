@@ -1,8 +1,10 @@
 import hashlib
 import json
-from fastapi.testclient import TestClient
-from src.adapters.http.main import app
 import unittest
+
+from fastapi.testclient import TestClient
+
+from src.adapters.http.main import app
 
 
 def build_valid_event(event_id="e-1"):

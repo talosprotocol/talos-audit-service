@@ -1,5 +1,6 @@
 import logging
-from typing import Optional, Dict, Any
+from typing import Any
+
 from .merkle import MerkleTree
 
 logger = logging.getLogger(__name__)
@@ -7,8 +8,6 @@ logger = logging.getLogger(__name__)
 
 class HardeningError(Exception):
     """Integrity hardening error."""
-
-    pass
 
 
 class AuditHardeningSink:
@@ -21,10 +20,10 @@ class AuditHardeningSink:
     - Signature generation for tree roots
     """
 
-    def __init__(self, merkle_tree: MerkleTree, signer: Optional[Any] = None):
+    def __init__(self, merkle_tree: MerkleTree, signer: Any | None = None):
         self._tree = merkle_tree
         self._signer = signer
-        self._last_verified_root: Optional[str] = None
+        self._last_verified_root: str | None = None
 
     async def verify_tree_integrity(self) -> bool:
         """
@@ -50,7 +49,7 @@ class AuditHardeningSink:
         logger.info(f"Audit integrity verified. Root: {new_root}")
         return True
 
-    async def create_integrity_snapshot(self) -> Dict[str, Any]:
+    async def create_integrity_snapshot(self) -> dict[str, Any]:
         """
         Creates a signed snapshot of the current audit state.
         """

@@ -1,11 +1,13 @@
-import unittest
 import hashlib
-from src.domain.services import AuditService, AnchoringService
-from src.domain.merkle import MerkleTree
-from src.domain.models import Event
-from src.ports.common import SystemClockAdapter, UuidIdAdapter
+import unittest
+
 from talos_sdk.adapters.hash import NativeHashAdapter
 from talos_sdk.adapters.memory_store import InMemoryAuditStore
+
+from src.domain.merkle import MerkleTree
+from src.domain.models import Event
+from src.domain.services import AnchoringService, AuditService
+from src.ports.common import SystemClockAdapter, UuidIdAdapter
 
 
 class MockAnchoringPort:
