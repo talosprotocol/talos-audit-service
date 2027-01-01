@@ -10,7 +10,13 @@ from sse_starlette.sse import EventSourceResponse
 
 from src.bootstrap import get_audit_service, get_broadcaster
 from src.core.broadcaster import EventBroadcaster
-from src.domain.errors import ConflictError, DomainError, NotFoundError, ValidationError
+from src.domain.errors import (
+    AuditReadUnavailable,
+    ConflictError,
+    DomainError,
+    NotFoundError,
+    ValidationError,
+)
 from src.domain.models import Event, ProofView, RootView
 from src.domain.services import AuditService
 
@@ -100,6 +106,7 @@ async def list_events(
 
     Errors:
         400: Invalid cursor format (TALOS_INVALID_CURSOR)
+        503: Audit read unavailable (TALOS_AUDIT_UNAVAILABLE)
     """
     try:
         page = service.list_events(limit=limit, before=before)
@@ -120,6 +127,8 @@ async def list_events(
         raise HTTPException(
             status_code=400, detail={"code": "TALOS_INVALID_CURSOR", "message": str(e)}
         )
+    except AuditReadUnavailable as e:
+        raise HTTPException(status_code=503, detail={"code": "TALOS_AUDIT_UNAVAILABLE"}) from e
 
 
 @app.get("/api/events/stats")

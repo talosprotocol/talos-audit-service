@@ -5,6 +5,8 @@ from typing import Any, Protocol
 import psycopg2  # type: ignore
 from psycopg2.extras import Json, RealDictCursor  # type: ignore
 
+from src.domain.errors import AuditReadUnavailable
+
 
 # We define the Protocols here to ensure runtime compatibility
 # even if talos_sdk imports fail in this content generation context.
@@ -185,21 +187,19 @@ class PostgresAuditStore:
                     query += " WHERE " + " AND ".join(where_clauses)
 
                 query += " ORDER BY cursor DESC LIMIT %s"
-                params.append(limit)
+                params.append(limit + 1)
 
                 cur.execute(query, params)
                 rows = cur.fetchall()
 
-                events = [self._map_row(row) for row in rows]
-                events.reverse()
-
+                has_more = len(rows) > limit
+                events = [self._map_row(row) for row in reversed(rows[:limit])]
                 next_cursor = events[0].cursor if events else None
-                has_more = len(events) >= limit
                 return EventPage(events=events, next_cursor=next_cursor, has_more=has_more)
 
-        except Exception:
-            logger.exception("Failed to list events")
-            return EventPage(events=[], next_cursor=None, has_more=False)
+        except Exception as exc:
+            logger.exception("Failed to list audit events")
+            raise AuditReadUnavailable("Audit history unavailable") from exc
 
     def stats(self, start_ts: float, end_ts: float) -> dict:
         """

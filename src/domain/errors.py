@@ -12,3 +12,7 @@ class NotFoundError(DomainError):
 
 class ConflictError(DomainError):
     """Raised when there is a conflict (e.g., duplicate ID)."""
+
+
+class AuditReadUnavailable(DomainError):
+    """Raised when audit read is unavailable."""
