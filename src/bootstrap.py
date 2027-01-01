@@ -1,14 +1,15 @@
 import logging
-from src.domain.services import AuditService
-from src.domain.merkle import MerkleTree
-from src.ports.common import SystemClockAdapter, UuidIdAdapter
+
+from talos_sdk.adapters.hash import NativeHashAdapter
+from talos_sdk.adapters.memory_store import InMemoryAuditStore
 from talos_sdk.container import Container, get_container
 from talos_sdk.ports.audit_store import IAuditStorePort
 from talos_sdk.ports.hash import IHashPort
-from talos_sdk.adapters.memory_store import InMemoryAuditStore
-from talos_sdk.adapters.hash import NativeHashAdapter
 
 from src.core.broadcaster import EventBroadcaster
+from src.domain.merkle import MerkleTree
+from src.domain.services import AuditService
+from src.ports.common import SystemClockAdapter, UuidIdAdapter
 
 _container = None
 

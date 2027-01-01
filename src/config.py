@@ -1,5 +1,6 @@
 import os
 import sys
+
 from talos_config import ConfigurationLoader
 
 

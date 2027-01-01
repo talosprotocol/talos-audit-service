@@ -1,5 +1,6 @@
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict
-from typing import Dict, Any, List, Optional
 
 
 class Event(BaseModel):
@@ -12,11 +13,11 @@ class Event(BaseModel):
     request_id: str
     surface_id: str
     outcome: str
-    principal: Dict[str, Any]
-    http: Dict[str, Any]
-    meta: Dict[str, Any]
-    resource: Optional[Dict[str, Any]] = None
-    hashes: Optional[Dict[str, Any]] = None
+    principal: dict[str, Any]
+    http: dict[str, Any]
+    meta: dict[str, Any]
+    resource: dict[str, Any] | None = None
+    hashes: dict[str, Any] | None = None
     event_hash: str
 
     def __str__(self):
@@ -41,7 +42,7 @@ class ProofView(BaseModel):
     entry_hash: str
     root: str
     height: int
-    path: List[ProofStep]
+    path: list[ProofStep]
     index: int
 
 

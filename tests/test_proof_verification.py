@@ -1,11 +1,13 @@
+import hashlib
 import unittest
-from src.domain.services import AuditService
-from src.domain.merkle import MerkleTree
-from src.domain.models import Event
-from src.ports.common import SystemClockAdapter, UuidIdAdapter
+
 from talos_sdk.adapters.hash import NativeHashAdapter
 from talos_sdk.adapters.memory_store import InMemoryAuditStore
-import hashlib
+
+from src.domain.merkle import MerkleTree
+from src.domain.models import Event
+from src.domain.services import AuditService
+from src.ports.common import SystemClockAdapter, UuidIdAdapter
 
 
 class TestProofVerification(unittest.IsolatedAsyncioTestCase):
